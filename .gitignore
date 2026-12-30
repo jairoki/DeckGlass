@@ -1,0 +1,13 @@
+build/
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+*.zip
+*.p12
+*.jks
+*.keystore
+keypass
+.screen-restore
+tablet
+DeckGlass-1.5/

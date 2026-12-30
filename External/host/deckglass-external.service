@@ -1,0 +1,12 @@
+[Unit]
+Description=DeckGlass - independent USB display
+After=pipewire.service
+Conflicts=deckglass.service
+[Service]
+WorkingDirectory=%h/.local/share/deckglass
+ExecStart=/usr/bin/python3 -u %h/.local/share/deckglass/watch.py
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=12
+[Install]
+WantedBy=default.target
