@@ -1,4 +1,4 @@
-import presets,verify, signal, bridge, http.server, json, os, secrets, shutil, subprocess as sp, threading, time
+import tablets,presets,verify, signal, bridge, http.server, json, os, secrets, shutil, subprocess as sp, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -48,7 +48,7 @@ def frames(stream):
 class Viewer(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_POST(self):
-        if not presets.request(self,TOKEN+'/'):self.send_error(404)
+        if not presets.request(self,TOKEN+'/',game and 'external' in sys.argv):self.send_error(404)
     def do_GET(self):
         path=self.path.removeprefix(TOKEN+'/')
         if not self.path.startswith(TOKEN+'/'): return self.send_error(404)
@@ -97,6 +97,7 @@ def run():
     bridge.virtual=not game
     with http.server.ThreadingHTTPServer(('127.0.0.1',0),Viewer) as server:
         server.cv = threading.Condition()
+        server.panel=tablets.profile(os.environ['DECKGLASS_SERIAL'])
         server.seq = 0
         threading.Thread(target=server.serve_forever,daemon=True).start()
         port = server.server_port
@@ -113,6 +114,7 @@ def run():
                         def pump():
                             for frame in frames(proc.stdout):
                                 with server.cv:
+                                    if not server.seq:print("First frame",presets.dimensions(frame),flush=True)
                                     server.frame=frame
                                     server.stamp=time.monotonic_ns()
                                     server.seq+=1
@@ -124,7 +126,7 @@ def run():
                                 if not server.cv.wait_for(lambda:server.seq,12):
                                     raise RuntimeError('No frames')
                             url=f'http://127.0.0.1:{port}{TOKEN}/'
-                            adb('shell','am','start','-n','io.deckglass.external/.Monitor','--es','stream',url,'--es','preset',presets.read(),'--es','mode','gameExternal' if 'external' in sys.argv else 'game' if game else 'external')
+                            adb('shell','am','start','-n','io.deckglass.external/.Monitor','--es','stream',url,'--es','sizes',presets.labels(server.panel),'--es','preset',presets.read(),'--es','mode','gameExternal' if 'external' in sys.argv else 'game' if game else 'external')
                             opened=True
 
                         check=time.monotonic()

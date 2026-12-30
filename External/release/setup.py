@@ -69,7 +69,7 @@ def prepare_adb(stage):
     run(adb,'version')
     return adb
 def install_app(adb,package):
-    print('갤탭 한 대를 USB로 연결하고 갤탭에서 디버깅을 허용해 줘. 최대 120초 동안 기다릴게.',flush=True)
+    print('안드로이드 기기 한 대를 USB로 연결하고 안드로이드 기기에서 디버깅을 허용해 줘. 최대 120초 동안 기다릴게.',flush=True)
     run(adb,'start-server')
     run(adb,'-d','wait-for-device',timeout=120)
     serial=run(adb,'-d','get-serialno')
@@ -153,7 +153,7 @@ def install(mode):
 def remove():
     if root.is_symlink() or not (root/'.managed').is_file():raise RuntimeError('이 설치 프로그램이 관리하는 버전을 찾지 못했어.')
     if active('gamescope-session'):raise RuntimeError('데스크톱 모드에서 제거해 줘.')
-    if not ask('스팀덱의 DeckGlass 1.5와 자동 실행 설정을 제거할까? 갤탭 앱은 남아 있어.'):return
+    if not ask('스팀덱의 DeckGlass 1.5와 자동 실행 설정을 제거할까? 안드로이드 기기 앱은 남아 있어.'):return
     system('disable','--now',service.name)
     for f in (service,hook):
         if f.exists() and f.read_bytes()==(root/f.name).read_bytes():f.unlink()
@@ -170,10 +170,10 @@ def remove():
     if cache.exists() and (root/'last-modes').is_file() and cache.read_bytes()==(root/'last-modes').read_bytes():restore(root/'original',cache)
     system('daemon-reload')
     shutil.rmtree(root)
-    note('스팀덱 자동 실행 제거 완료 ♪ 갤탭의 설정 → 애플리케이션에서 DeckGlass를 삭제할 수 있어.')
+    note('스팀덱 자동 실행 제거 완료 ♪ 안드로이드 기기의 설정 → 애플리케이션에서 DeckGlass를 삭제할 수 있어.')
 def main():
     os.umask(0o077)
-    action=sys.argv[1] if len(sys.argv)>1 else menu('DeckGlass 1.5  ·  USB 가상 모니터',[('install','설치 또는 업데이트'),('tablet','다른 갤탭에 앱 설치'),('mode','다음 게임 모드 선택'),('check','호환성 검사'),('remove','스팀덱에서 제거')])
+    action=sys.argv[1] if len(sys.argv)>1 else menu('DeckGlass 1.5  ·  USB 가상 모니터',[('install','설치 또는 업데이트'),('tablet','다른 안드로이드 기기에 앱 설치'),('mode','다음 게임 모드 선택'),('check','호환성 검사'),('remove','스팀덱에서 제거')])
     if not action:return
     if action=='check':
         verify()
@@ -183,13 +183,13 @@ def main():
     elif action=='tablet':
         if not (root/'.managed').exists():raise RuntimeError('스팀덱에 먼저 설치해 줘.')
         install_app(root/'platform-tools/adb',root/apk)
-        note('갤탭 앱 설치 완료 ♪')
+        note('안드로이드 기기 앱 설치 완료 ♪')
     elif action in ('install','mode'):
         mode=sys.argv[2] if len(sys.argv)>2 else menu('USB를 연결한 채 다음 게임 모드 진입 시 적용돼.',[('speed','1  고프레임  ·  1600 × 998'),('quality','2  균형  ·  1920 × 1200'),('sharp','3  선명  ·  2240 × 1400'),('ultra','4  초고화질  ·  2560 × 1600')])
         if not mode:return
         if mode not in ('speed','quality','sharp','ultra'):raise ValueError('speed / quality / sharp / ultra를 선택해 줘.')
         if action=='install':
-            if not cli and not ask('USB 디버깅을 승인한 갤탭 한 대를 연결해 줘. 앱 설치 후 같은 APK가 있는 승인 기기에 화면을 자동 공유하고 게임 모드에서 내장 화면을 꺼. 설치할까?'):return
+            if not cli and not ask('USB 디버깅을 승인한 안드로이드 기기 한 대를 연결해 줘. 앱 설치 후 같은 APK가 있는 승인 기기에 화면을 자동 공유하고 게임 모드에서 내장 화면을 꺼. 설치할까?'):return
             install(mode)
         else:
             choose(mode)

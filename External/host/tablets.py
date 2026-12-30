@@ -19,13 +19,13 @@ def profile(serial):
     def shell(*args):
         return sp.check_output([root/'platform-tools/adb','-s',serial,'shell',*args],timeout=1.5,text=True)
     try:
-        match=re.search(r'Physical size:\s*(\d+)x(\d+)',shell('wm','size'))
+        match=re.search(r'(?:Physical size|Override size):\s*(\d+)x(\d+)',shell('wm','size'))
         if match:
             w,h=sorted(map(int,match.groups()),reverse=True)
             if 600<=h<=w<=8192:
                 scale=min(1,2960/w,1848/h)
                 line=next((l for l in shell('dumpsys','display').splitlines() if 'supportedModes' in l),'')
-                rates=[float(x) for x in re.findall(r'\bfps=([0-9.]+)',line)]
+                rates=[float(x) for x in re.findall(r'\b(?:fps|refreshRate)[= ]+([0-9.]+)',line)]
                 hz=min(120,round(max(rates or [60])))
                 return int(w*scale)//2*2,int(h*scale)//2*2,max(60,hz)
     except (ValueError,OSError,sp.SubprocessError):pass

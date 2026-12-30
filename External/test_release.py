@@ -6,6 +6,15 @@ sys.path.insert(0,str(base/'host'))
 import presets
 
 class Release(unittest.TestCase):
+ def test_android_panels(self):
+    for w,h,hz in [(2400,1080,120),(1920,1080,60),(2208,1768,90),(1280,800,60),(2560,1600,120)]:
+        labels=presets.labels((w,h,hz)).split('_')
+        self.assertEqual(len(set(labels)),4)
+        for size in labels:
+            x,y=map(int,size.split('x'))
+            self.assertTrue(x<=w and y<=h and x%2==y%2==0)
+            self.assertLess(abs(x/y-w/h),.012)
+            self.assertIn(size+'@'+str(hz),presets.choices(w,h,hz,'sharp'))
  def test_profiles(self):
     with tempfile.TemporaryDirectory() as tmp,patch.object(presets,'path',Path(tmp)/'mode'):
         for mode,res in zip(('speed','quality','sharp','ultra'),('1600x998','1920x1200','2240x1400','2560x1600')):

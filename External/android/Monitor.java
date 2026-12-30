@@ -109,27 +109,28 @@ public class Monitor extends Activity {
  Button modeButton,landingMode;
  String nextMode="speed";
  final String[] modeKeys={"speed","quality","sharp","ultra"};
- final String[] modes={"1  고프레임  ·  1600 × 998","2  균형  ·  1920 × 1200","3  선명  ·  2240 × 1400","4  초고화질  ·  2560 × 1600"};
+ final String[] names={"1  고프레임","2  균형","3  선명","4  초고화질"};
+ final String[] modes=names.clone();
  int selectedMode(){return Math.max(0,java.util.Arrays.asList(modeKeys).indexOf(nextMode));}
  void modeLabel(){
-  String label="다음 게임 모드  ·  "+modes[selectedMode()];
+  String label="게임 모드 설정  ·  "+modes[selectedMode()];
   for(Button b:new Button[]{modeButton,landingMode})if(b!=null)b.setText(label);
  }
  void chooseMode(){
   String url=switchUrl.isEmpty()?base:switchUrl;
   if(url.isEmpty()){Toast.makeText(this,"스팀덱을 USB로 연결한 뒤 선택해 줘",1).show();return;}
   String[] options=modes;
-  new AlertDialog.Builder(this).setTitle("다음 게임 모드에서 적용 · S9 울트라 기준").setSingleChoiceItems(options,selectedMode(),(dialog,i)->{
+  new AlertDialog.Builder(this).setTitle("게임 모드 화질 · 연결 기기 기준").setSingleChoiceItems(options,selectedMode(),(dialog,i)->{
    dialog.dismiss();String value=modeKeys[i];
    new Thread(()->{
     HttpURLConnection c=null;
     try{
      c=(HttpURLConnection)new URL(url+"profile/"+value).openConnection(Proxy.NO_PROXY);
-     c.setConnectTimeout(2500);c.setReadTimeout(3500);c.setRequestMethod("POST");c.setInstanceFollowRedirects(false);
-     if(c.getResponseCode()!=204)throw new IOException();
+     c.setConnectTimeout(2500);c.setReadTimeout(9500);c.setRequestMethod("POST");c.setInstanceFollowRedirects(false);
+     int status=c.getResponseCode();if(status!=200&&status!=204)throw new IOException();
      runOnUiThread(()->{nextMode=value;prefs.edit().putString("preset",value).apply();modeLabel();show();
-      Toast.makeText(this,"저장 완료 · 게임을 저장하고 USB를 연결한 채 게임 모드로 다시 들어가 줘",1).show();});
-    }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"저장 실패 · USB 연결과 스팀덱 버전을 확인해 줘",1).show());}
+      Toast.makeText(this,status==200?"송출 해상도 변경 완료":"저장 완료 · 다음 게임 모드 진입 시 적용",1).show();});
+    }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"변경 실패 · 수신 해상도와 USB 연결을 확인해 줘",1).show());}
     finally{if(c!=null)c.disconnect();}
    }).start();
   }).setNegativeButton("취소",null).show();
@@ -216,6 +217,11 @@ public class Monitor extends Activity {
   }catch(Exception ex){runOnUiThread(()->{if(switchUrl.equals(url)){waiting();detail.setText("연결을 확인한 뒤 다시 시도해 줘.");}});}}).start();
  }
  void read(Intent i){
+  String sizes=i.getStringExtra("sizes");
+  if(sizes!=null&&sizes.matches("[0-9]{2,4}x[0-9]{2,4}(_[0-9]{2,4}x[0-9]{2,4}){3}")){
+   String[] dims=sizes.split("_");
+   for(int n=0;n<4;n++)modes[n]=names[n]+"  ·  "+dims[n].replace("x"," × ");
+  }
   String picked=i.getStringExtra("preset");
   if(java.util.Arrays.asList(modeKeys).contains(picked))prefs.edit().putString("preset",picked).apply();
   nextMode=prefs.getString("preset","speed");modeLabel();

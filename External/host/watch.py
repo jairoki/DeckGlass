@@ -30,7 +30,7 @@ def gate(game=False):
         call('reverse','--no-rebind',port,port)
         threading.Thread(target=srv.serve_forever,daemon=True).start()
         try:
-            call('shell','am','start','-n','io.deckglass.external/.Monitor','--es','preset',presets.read(),'--es','gate','http://127.0.0.1:'+str(srv.server_port)+token,'--es','mode','game' if game else 'desktop')
+            call('shell','am','start','-n','io.deckglass.external/.Monitor','--es','sizes',presets.labels(tablets.profile(serial)),'--es','preset',presets.read(),'--es','gate','http://127.0.0.1:'+str(srv.server_port)+token,'--es','mode','game' if game else 'desktop')
             while not switch.wait(1):
                 if not connected() or active('plasma-kwin_wayland'):return
             if connected() and mirror.is_set():
